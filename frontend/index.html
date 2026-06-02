@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Workout Tracker</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Vue.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+    <!-- Axios for HTTP requests -->
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.2/dist/axios.min.js"></script>
+    <!-- Chart.js for the dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+    <div id="app">
+
+        <header>
+            <h1>🏋️ Gym Workout Tracker</h1>
+            
+        </header>
+
+        <!-- ========== STATS DASHBOARD ========== -->
+        <section class="stats-section">
+            <h2>📊 Dashboard</h2>
+            <div class="stats-grid" v-if="stats">
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totals.totalWorkouts }}</div>
+                    <div class="stat-label">Total workouts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totals.totalMinutes }}</div>
+                    <div class="stat-label">Total minutes</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totals.totalCalories }}</div>
+                    <div class="stat-label">Total calories</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totals.avgDuration }}</div>
+                    <div class="stat-label">Avg. duration (min)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totals.avgCalories }}</div>
+                    <div class="stat-label">Avg. calories</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totals.totalExercises }}</div>
+                    <div class="stat-label">Total exercises</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Workouts by type</h3>
+                    <canvas id="typeChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Workouts by difficulty</h3>
+                    <canvas id="difficultyChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== FORM ========== -->
+        <section class="form-section">
+            <h2>{{ editingId === null ? '➕ Add new workout' : '✏️ Edit workout #' + editingId }}</h2>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>Name *</label>
+                    <input type="text" v-model="form.name" placeholder="e.g. Push Day A" />
+                </div>
+
+                <div class="form-field">
+                    <label>Type *</label>
+                    <select v-model="form.type">
+                        <option>Strength</option>
+                        <option>Cardio</option>
+                        <option>Flexibility</option>
+                        <option>HIIT</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Difficulty *</label>
+                    <select v-model="form.difficulty">
+                        <option>Beginner</option>
+                        <option>Intermediate</option>
+                        <option>Advanced</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Duration (min) *</label>
+                    <input type="number" v-model.number="form.duration" min="0" max="1000" />
+                </div>
+
+                <div class="form-field">
+                    <label>Calories</label>
+                    <input type="number" v-model.number="form.calories" min="0" />
+                </div>
+
+                <div class="form-field">
+                    <label>Exercises</label>
+                    <input type="number" v-model.number="form.exercises" min="0" max="100" />
+                </div>
+
+                <div class="form-field">
+                    <label>Equipment</label>
+                    <input type="text" v-model="form.equipment" placeholder="e.g. Barbell, Dumbbells" />
+                </div>
+
+                <div class="form-field">
+                    <label>Date *</label>
+                    <input type="date" v-model="form.date" />
+                </div>
+
+                <div class="form-field full-width">
+                    <label>Notes</label>
+                    <textarea v-model="form.notes" rows="2" placeholder="Optional notes..."></textarea>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" v-on:click="saveWorkout()">
+                    {{ editingId === null ? '+ Add workout' : '✓ Update workout' }}
+                </button>
+                <button class="btn btn-secondary" v-on:click="resetForm()" v-if="editingId !== null">
+                    Cancel
+                </button>
+            </div>
+
+            <div class="status status-success" v-if="status && !errors.length">{{ status }}</div>
+            <div class="status status-error" v-if="errors.length">
+                <strong>{{ status }}</strong>
+                <ul>
+                    <li v-for="(err, i) in errors" v-bind:key="i">{{ err }}</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ========== SEARCH / FILTER ========== -->
+        <section class="filter-section">
+            <h2>🔍 Search & filter</h2>
+            <div class="filter-grid">
+                <div class="form-field">
+                    <label>Search by name</label>
+                    <input type="text" v-model="filters.search" placeholder="Search..." />
+                </div>
+                <div class="form-field">
+                    <label>Filter by type</label>
+                    <select v-model="filters.type">
+                        <option value="">All types</option>
+                        <option>Strength</option>
+                        <option>Cardio</option>
+                        <option>Flexibility</option>
+                        <option>HIIT</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Filter by difficulty</label>
+                    <select v-model="filters.difficulty">
+                        <option value="">All difficulties</option>
+                        <option>Beginner</option>
+                        <option>Intermediate</option>
+                        <option>Advanced</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Sort by</label>
+                    <select v-model="filters.sortBy">
+                        <option value="id">ID</option>
+                        <option value="name">Name</option>
+                        <option value="duration">Duration</option>
+                        <option value="calories">Calories</option>
+                        <option value="date">Date</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Order</label>
+                    <select v-model="filters.sortOrder">
+                        <option value="asc">Ascending</option>
+                        <option value="desc">Descending</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>&nbsp;</label>
+                    <button class="btn btn-secondary" v-on:click="clearFilters()">Clear filters</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== LIST ========== -->
+        <section class="list-section">
+            <h2>📋 Workouts ({{ filteredWorkouts.length }} of {{ workouts.length }})</h2>
+
+            <div class="empty" v-if="filteredWorkouts.length === 0">
+                No workouts match your filters.
+            </div>
+
+            <table class="workout-table" v-if="filteredWorkouts.length > 0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Difficulty</th>
+                        <th>Duration</th>
+                        <th>Cal</th>
+                        <th>Exer.</th>
+                        <th>Equipment</th>
+                        <th>Date</th>
+                        <th>Notes</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="workout in filteredWorkouts" v-bind:key="workout.id">
+                        <td>{{ workout.id }}</td>
+                        <td><strong>{{ workout.name }}</strong></td>
+                        <td>
+                            <span v-bind:class="'tag tag-' + workout.type.toLowerCase()">
+                                {{ workout.type }}
+                            </span>
+                        </td>
+                        <td>{{ workout.difficulty }}</td>
+                        <td>{{ workout.duration }} min</td>
+                        <td>{{ workout.calories }}</td>
+                        <td>{{ workout.exercises }}</td>
+                        <td class="small">{{ workout.equipment }}</td>
+                        <td class="small">{{ workout.date }}</td>
+                        <td class="small">{{ workout.notes }}</td>
+                        <td class="actions-cell">
+                            <button class="btn-icon btn-edit" v-on:click="editWorkout(workout)" title="Edit">✏️</button>
+                            <button class="btn-icon btn-delete" v-on:click="deleteWorkout(workout.id)" title="Delete">🗑️</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <footer>
+            <p>Data Transmission Project</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,156 @@
+{
+	"info": {
+		"name": "Gym Workout Tracker API",
+		"description": "Full CRUD collection for the Gym Tracker backend. Base URL: http://localhost:3000",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "GET / (status)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3000",
+					"path": [""]
+				},
+				"description": "Health check - returns a list of available endpoints."
+			}
+		},
+		{
+			"name": "GET /workouts (all)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/workouts",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3000",
+					"path": ["workouts"]
+				},
+				"description": "Returns the full list of workouts from the SQLite database."
+			}
+		},
+		{
+			"name": "GET /workouts/:id (one)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/workouts/1",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3000",
+					"path": ["workouts", "1"]
+				},
+				"description": "Returns a single workout by id. Returns 404 if not found."
+			}
+		},
+		{
+			"name": "POST /workouts (create)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Leg Day\",\n    \"type\": \"Strength\",\n    \"difficulty\": \"Advanced\",\n    \"duration\": 75,\n    \"calories\": 550,\n    \"exercises\": 7,\n    \"equipment\": \"Squat rack, Barbell\",\n    \"notes\": \"Heavy squats and deadlifts\",\n    \"date\": \"2026-05-19\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:3000/workouts",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3000",
+					"path": ["workouts"]
+				},
+				"description": "Creates a new workout. Returns 201 with the created object (including assigned id). Returns 400 if validation fails."
+			}
+		},
+		{
+			"name": "PUT /workouts/:id (update)",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Push Day B\",\n    \"duration\": 70,\n    \"calories\": 500\n}"
+				},
+				"url": {
+					"raw": "http://localhost:3000/workouts/1",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3000",
+					"path": ["workouts", "1"]
+				},
+				"description": "Updates an existing workout. Partial updates are supported - send only the fields you want to change. Returns 404 if id doesn't exist."
+			}
+		},
+		{
+			"name": "DELETE /workouts/:id",
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/workouts/1",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3000",
+					"path": ["workouts", "1"]
+				},
+				"description": "Deletes a workout by id. Returns the deleted workout. Returns 404 if id doesn't exist."
+			}
+		},
+		{
+			"name": "GET /stats (analytics)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/stats",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3000",
+					"path": ["stats"]
+				},
+				"description": "Returns aggregated statistics: totals, breakdown by type, breakdown by difficulty."
+			}
+		},
+		{
+			"name": "POST /workouts (validation test)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"\",\n    \"type\": \"InvalidType\",\n    \"duration\": -10\n}"
+				},
+				"url": {
+					"raw": "http://localhost:3000/workouts",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "3000",
+					"path": ["workouts"]
+				},
+				"description": "Demonstrates server-side validation. This request should return 400 with a list of validation errors."
+			}
+		}
+	]
+}
